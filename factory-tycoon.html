@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111820">
+<title>Factory Tycoon</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#192630;--panel2:#223440;--gold:#ffb84d;--green:#70d69a;--muted:#a9bac5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101820,#182833);color:#edf4f7;font:16px system-ui,-apple-system,sans-serif}
+header{padding:22px 16px 14px;text-align:center;background:#111b23;border-bottom:1px solid #30424d}
+h1{margin:0;font-size:25px;letter-spacing:1px}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:14px;display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat,.panel{background:var(--panel);border:1px solid #30434e;border-radius:15px;padding:13px}
+.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:19px;color:var(--gold)}
+.factory{text-align:center;background:radial-gradient(circle at 50% 20%,#344b58,#1a2a34 65%);border:1px solid #405662;border-radius:18px;padding:18px}
+.factory .emoji{font-size:58px}.factory h2{margin:5px 0}.factory p{color:var(--muted);margin:4px 0 14px;font-size:13px}
+button{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;color:#15212a;background:var(--gold);cursor:pointer}
+button:disabled{opacity:.38;cursor:not-allowed}.big{width:100%;font-size:18px;padding:16px;background:var(--green)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tabs button{background:var(--panel2);color:#eaf2f5}.tabs button.active{background:var(--gold);color:#18232a}
+h3{margin:0 0 10px}.item{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #30434e}.item:first-of-type{border-top:0}
+.item .ico{font-size:27px;width:36px;text-align:center}.item .info{flex:1;min-width:0}.item b{display:block}.item small{color:var(--muted);font-size:12px}.item button{padding:9px 10px;font-size:13px;white-space:nowrap}
+.note{font-size:12px;color:var(--muted);text-align:center;padding:4px 10px 18px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eaf5ee;color:#15251c;padding:10px 16px;border-radius:20px;font-weight:700;opacity:0;pointer-events:none;transition:.2s}
+</style>
+</head>
+<body>
+<header><h1>🏭 FACTORY TYCOON</h1><p>Построй свою промышленную империю</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>Баланс</small><strong id="money">250 zł</strong></div>
+ <div class="stat"><small>Доход / сек</small><strong id="income">0 zł</strong></div>
+ <div class="stat"><small>Уровень</small><strong id="level">1</strong></div>
+</section>
+<section class="factory">
+ <div class="emoji">🏭</div><h2 id="factoryName">Маленькая мастерская</h2>
+ <p>Производи детали, продавай их и расширяй фабрику.</p>
+ <button class="big" id="work">🔨 ПРОИЗВЕСТИ ТОВАР · +1 zł</button>
+</section>
+<nav class="tabs">
+ <button class="active" data-tab="machines">Станки</button>
+ <button data-tab="workers">Работники</button>
+ <button data-tab="research">Исследования</button>
+</nav>
+<section class="panel" id="content"></section>
+<section class="panel">
+ <h3>📦 Заказы</h3><div id="orderText">Продай 100 zł продукции, чтобы выполнить первый заказ.</div>
+ <button id="claim" disabled style="margin-top:10px">Получить награду · 75 zł</button>
+</section>
+<div class="note">Игра автоматически сохраняется на этом устройстве. Не очищай данные Safari, если хочешь сохранить прогресс.</div>
+</main><div id="toast"></div>
+<script>
+const defaults={money:250,machines:[0,0,0,0,0,0],workers:0,research:0,earned:0,orderDone:false,last:Date.now()};
+let s;try{s={...defaults,...JSON.parse(localStorage.getItem('factoryTycoonSave')||'{}')}}catch(e){s={...defaults}}
+const names=['Ручной станок','Токарный станок','Шлифовальный станок','Гидравлический пресс','Сварочный робот','Автоматическая линия'];
+const icons=['🔧','⚙️','🪚','🏗️','🤖','🏭'],base=[0.5,2,6,16,45,130],cost=[40,140,450,1400,4500,14000];
+let tab='machines';
+const $=id=>document.getElementById(id);
+function income(){return s.machines.reduce((a,n,i)=>a+n*base[i],0)+s.workers*1.5}
+function fmt(n){return Math.floor(n).toLocaleString('ru-RU')}
+function save(){s.last=Date.now();localStorage.setItem('factoryTycoonSave',JSON.stringify(s))}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,1300)}
+function render(){
+ $('money').textContent=fmt(s.money)+' zł';$('income').textContent=income().toFixed(1)+' zł';$('level').textContent=1+s.machines.reduce((a,b)=>a+b,0)+s.workers+s.research;
+ $('work').textContent='🔨 ПРОИЗВЕСТИ ТОВАР · +'+(1+s.research*2)+' zł';
+ $('factoryName').textContent=s.machines.reduce((a,b)=>a+b,0)>12?'Промышленный комплекс':s.machines.reduce((a,b)=>a+b,0)>4?'Развивающийся завод':'Маленькая мастерская';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ const c=$('content');
+ if(tab==='machines'){c.innerHTML='<h3>⚙️ Оборудование</h3>'+names.map((n,i)=>{let price=Math.floor(cost[i]*Math.pow(1.65,s.machines[i]));return `<div class="item"><div class="ico">${icons[i]}</div><div class="info"><b>${n} · ${s.machines[i]}</b><small>Доход: ${base[i]} zł/сек · Цена: ${fmt(price)} zł</small></div><button data-buy="${i}" ${s.money<price?'disabled':''}>Купить</button></div>`}).join('')}
+ if(tab==='workers'){let price= Math.floor(100*Math.pow(1.7,s.workers));c.innerHTML=`<h3>👷 Персонал</h3><div class="item"><div class="ico">👷</div><div class="info"><b>Работники: ${s.workers}</b><small>Каждый добавляет 1,5 zł/сек. Цена найма: ${fmt(price)} zł</small></div><button id="hire" ${s.money<price?'disabled':''}>Нанять</button></div><p style="color:var(--muted);font-size:13px">Работники производят товары автоматически, даже когда ты не нажимаешь кнопку.</p>`}
+ if(tab==='research'){let price= Math.floor(500*Math.pow(2.2,s.research));c.innerHTML=`<h3>🔬 Исследовательская лаборатория</h3><div class="item"><div class="ico">🧪</div><div class="info"><b>Улучшение технологии · уровень ${s.research}</b><small>Увеличивает доход от ручного производства. Цена: ${fmt(price)} zł</small></div><button id="research" ${s.money<price?'disabled':''}>Изучить</button></div>`}
+ $('orderText').textContent=s.orderDone?'Первый заказ выполнен! Новые контракты скоро появятся.':`Накопи суммарно 100 zł ручного производства. Выполнено: ${fmt(s.earned)} / 100 zł.`;
+ $('claim').disabled=s.orderDone||s.earned<100;
+}
+$('work').onclick=()=>{let n=1+s.research*2;s.money+=n;s.earned+=n;save();render()};
+$('content').onclick=e=>{let b=e.target.closest('button');if(!b)return;
+ if(b.dataset.buy!==undefined){let i=+b.dataset.buy,p=Math.floor(cost[i]*Math.pow(1.65,s.machines[i]));if(s.money>=p){s.money-=p;s.machines[i]++;toast('Станок установлен!')}}
+ if(b.id==='hire'){let p=Math.floor(100*Math.pow(1.7,s.workers));if(s.money>=p){s.money-=p;s.workers++;toast('Работник нанят!')}}
+ if(b.id==='research'){let p=Math.floor(500*Math.pow(2.2,s.research));if(s.money>=p){s.money-=p;s.research++;toast('Технология улучшена!')}}
+ save();render()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+$('claim').onclick=()=>{if(!s.orderDone&&s.earned>=100){s.orderDone=true;s.money+=75;save();render();toast('Заказ выполнен! +75 zł')}};
+let elapsed=Math.max(0,Math.min(4*60*60,(Date.now()-(s.last||Date.now()))/1000));s.money+=income()*elapsed;save();render();
+setInterval(()=>{s.money+=income();save();render()},1000);
+</script>
+</body></html>
